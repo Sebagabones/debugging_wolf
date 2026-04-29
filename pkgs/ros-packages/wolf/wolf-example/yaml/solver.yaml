@@ -1,0 +1,14 @@
+type: SolverCeres
+plugin: core
+
+minimizer: "levenberg_marquardt"
+interrupt_on_problem_change: false
+max_num_iterations: 10
+function_tolerance: 1e-8
+gradient_tolerance: 1e-8
+parameter_tolerance: 1e-8
+use_nonmonotonic_steps: false
+period: 0.1
+n_threads: 2
+compute_cov: false
+verbose: 0

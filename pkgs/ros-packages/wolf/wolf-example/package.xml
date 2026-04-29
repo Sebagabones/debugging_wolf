@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>wolf_ros2_demo_laser2d</name>
+  <version>0.0.0</version>
+  <description>The wolf_ros2_demo_laser2d package</description>
+
+  <maintainer email="jvallve@iri.upc.edu">jvallve</maintainer>
+
+  <license>BSD2</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <build_depend>wolf_ros2_node</build_depend>
+  <build_depend>wolf_ros2_laser</build_depend>
+  
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

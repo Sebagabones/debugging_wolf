@@ -1,0 +1,187 @@
+profiling: 
+  enabled: true
+  file: "~/wolf_ros2_demo_laser2d_profiling.txt"
+
+print:
+  enabled: true
+  period: 5           # only if enabled
+  depth: 4            # only if enabled
+  state: true         # only if enabled
+  factored_by: true   # only if enabled
+  metric: true        # only if enabled
+  state_blocks: true  # only if enabled
+
+problem:
+  dimension: 2
+  tree_manager:
+    type: "none"
+
+  first_frame:
+    P:
+      value: [0.0, 0.0]
+      prior:
+        mode: "fix"
+    O:
+      value: [0.0]
+      prior:
+        mode: "fix"
+
+map:
+  type: "MapBase"
+  plugin: "core"
+    
+solver:
+  follow: "solver.yaml"
+  
+sensors:
+  -
+    type: "SensorOdom2d"
+    name: "sensor_odom"
+    plugin: "core"
+    states:
+      P:
+        dynamic: false
+        value: [0,0]
+        prior:
+          mode: fix
+      O:
+        dynamic: false
+        value: [0]
+        prior:
+          mode: fix
+    min_disp_var: 1e-6
+    min_rot_var: 1e-6
+    k_disp_to_disp: 0.1
+    k_disp_to_rot: 0.1
+    k_rot_to_rot: 0.1
+  -
+    type: "SensorLaser2d"
+    name: "laser_scan"
+    plugin: "laser"
+    states:
+      P:
+        dynamic: false
+        value: [0,0]
+        prior:
+          mode: fix
+      O:
+        dynamic: false
+        value: [0]
+        prior:
+          mode: fix
+    angle_min: -2.35619    # only used if: ROS subscriber/SubscriberLaser2d/load_params_from_msg = false
+    angle_max: 2.35619     # only used if: ROS subscriber/SubscriberLaser2d/load_params_from_msg = false
+    angle_step: 0.00436332 # only used if: ROS subscriber/SubscriberLaser2d/load_params_from_msg = false
+    scan_time: 0.025       # only used if: ROS subscriber/SubscriberLaser2d/load_params_from_msg = false
+    range_min: 0.023       # only used if: ROS subscriber/SubscriberLaser2d/load_params_from_msg = false
+    range_max: 60          # only used if: ROS subscriber/SubscriberLaser2d/load_params_from_msg = false
+    range_std_dev: 0.2
+    angle_std_dev: 0.01
+      
+processors:
+  -
+    type: "ProcessorOdom2d"
+    name: "processorodom"
+    sensor_name: "sensor_odom"
+    plugin: "core"
+    time_tolerance: 0.01
+    apply_loss_function: false
+    debug_verbose_level: "none"
+    keyframe_vote:
+      voting_active: false
+      max_time_span: 10
+      max_buff_length: 0
+      max_dist_traveled: 1
+      max_angle_turned: 0.5
+      max_cov_det: 1e3
+    unmeasured_perturbation_std: 1e-3
+    state_provider: true
+    state_provider_order: 1
+  -
+    type: "ProcessorOdomIcp"
+    name: "processorodomicp"
+    sensor_name: "laser_scan"
+    plugin: "laser"
+    time_tolerance: 0.01
+    dimension: 2
+    debug_verbose_level: "none"
+    keyframe_vote:
+      voting_active: true
+      dist_traveled: 1
+      angle_turned: 0.5
+      time_span: 5.0
+      invalid_icp: false
+      consecutive_invalid_icp_patience : 1.0
+      consecutive_invalid_icp_timeout  : 5.0
+    icp:
+      follow: "csm.yaml"
+    initial_guess: "odom"
+    apply_loss_function: false
+    state_provider: true
+    state_provider_order: 2
+  -
+    type: "ProcessorLoopClosureIcp"
+    name: "processorloopclosureicp"
+    sensor_name: "laser_scan"
+    plugin: "laser"
+    time_tolerance: 0.01
+    apply_loss_function: true
+    debug_verbose_level: "none"
+    keyframe_vote:
+      voting_active: false
+    recent_frames_ignored: 3
+    frames_ignored_after_loop: 0
+    max_error_threshold: 0.02
+    min_points_percent: 40
+    max_loops: 3
+    max_candidates: 5
+    max_attempts: 15
+    candidate_generation: "random" # 'random' or 'tree'
+    icp:
+      follow: "csm.yaml"
+    
+subscribers:
+  -
+    package: "wolf_ros2_laser"
+    type: "SubscriberLaser2d"
+    topic: "/base_scan"
+    sensor_name: "laser_scan"
+    load_params_from_msg: true
+  -
+    package: "wolf_ros2_node"
+    type: "SubscriberOdom2d"
+    topic: "/odom"
+    sensor_name: "sensor_odom"
+    odom_from_pose: false
+
+publishers:
+  -
+    package: "wolf_ros2_node"
+    type: "PublisherTf"
+    topic: " "
+    period: 0.1
+    map_frame_id: "map"
+    odom_frame_id: "odom"
+    base_frame_id: "base_footprint"
+    broadcast_odom: false
+    broadcast_extrinsics: false
+  -
+    package: "wolf_ros2_node"
+    type: "PublisherGraph"
+    topic: "graph"
+    period: 1
+  -
+    package: "wolf_ros2_laser"
+    type: "PublisherLaserMap"
+    topic: "map"
+    period: 1
+    map_frame_id: "map"
+    update_dist_th: 0.05
+    update_angle_th: 0.05
+    max_n_cells: 1000000
+    grid_size: 0.05
+    p_free: 0.3
+    p_obst: 0.8
+    p_free_th: 0.2
+    p_obst_th: 0.9
+    discard_max_range: true
